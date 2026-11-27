@@ -46,7 +46,6 @@ export function ExplainList({ seen, onOpen, onBack }: { seen: string[]; onOpen: 
             <Kbd>{i + 1}</Kbd>
           </button>
         ))}
-        <p className="text-xs text-slate-500">B5〜B7（指数・対数、差の近似、相対変化）は次の版で追加します。</p>
       </div>
     </div>
   )
@@ -104,7 +103,7 @@ export function BasicCard({ basic, step, setStep, onBack, onNext, onAttack }: Ca
 
       <main className="flex-1 mx-auto w-full max-w-xl px-4 py-4 flex flex-col gap-4">
         <div className="rounded-2xl bg-white px-3 py-4 text-center shadow-sm border border-slate-200">
-          <div className="formula overflow-x-auto">
+          <div className={`${basic.formula.length > 60 ? 'formula-sm' : 'formula'} overflow-x-auto`}>
             <Tex tex={basic.formula} />
           </div>
           <p className="mt-1 text-sm text-slate-500">
@@ -214,6 +213,7 @@ function PlotLegend({ v }: { v: PlotSpec['variants'][number] }) {
 // ---------- 2 精度 ----------
 
 function pct(e: number) {
+  if (!Number.isFinite(e)) return '—'
   const p = Math.abs(e) * 100
   return p < 0.01 ? '0.01% 未満' : `${p < 10 ? p.toFixed(2) : p.toFixed(1)}%`
 }

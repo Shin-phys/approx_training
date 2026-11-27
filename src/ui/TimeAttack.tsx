@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { nextQuestion, type Question } from '../core/bank'
+import type { Question } from '../core/bank'
+import { nextQuestion, type Level } from '../core/levels'
 import type { BasicId } from '../data/basics'
 import { formatTime } from '../core/storage'
-import { Rich, Tex } from './Tex'
+import { OptionView, Rich, Tex } from './Tex'
 import { Kbd, LEVEL_NAME, QuitButton, TopBar, blurActive, useKeys } from './common'
 
 /** この数だけ正解したらゴール */
@@ -16,13 +17,14 @@ const RECENT = 6
 export type AttackResult = { timeMs: number; wrongs: Question[] }
 
 type Props = {
+  level: Level
   basics: BasicId[]
   onFinish: (r: AttackResult) => void
   onQuit: () => void
 }
 
-export function TimeAttack({ basics, onFinish, onQuit }: Props) {
-  const [q, setQ] = useState<Question>(() => nextQuestion(basics))
+export function TimeAttack({ level, basics, onFinish, onQuit }: Props) {
+  const [q, setQ] = useState<Question>(() => nextQuestion(level, basics))
   const [correct, setCorrect] = useState(0)
   const [phase, setPhase] = useState<'play' | 'ok' | 'ng'>('play')
   const [picked, setPicked] = useState<0 | 1 | null>(null)
@@ -34,12 +36,12 @@ export function TimeAttack({ basics, onFinish, onQuit }: Props) {
   const recent = useRef<string[]>([q.id])
 
   const advance = useCallback(() => {
-    const nq = nextQuestion(basics, Math.random, recent.current)
+    const nq = nextQuestion(level, basics, Math.random, recent.current)
     recent.current = [...recent.current, nq.id].slice(-RECENT)
     setQ(nq)
     setPicked(null)
     setPhase('play')
-  }, [basics])
+  }, [level, basics])
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -106,7 +108,11 @@ export function TimeAttack({ basics, onFinish, onQuit }: Props) {
     <div className="h-dvh flex flex-col">
       <TopBar
         left={<QuitButton onClick={onQuit} />}
-        center={<span>Lv1 {LEVEL_NAME[1]}</span>}
+        center={
+          <span>
+            Lv{level} {LEVEL_NAME[level]}
+          </span>
+        }
         right={<span className="font-mono text-lg tabular-nums text-slate-800">{formatTime(elapsed)}</span>}
       />
       <div className="flex justify-center gap-1.5 py-2 bg-white" aria-label={`正解 ${correct} / ${GOAL}`}>
@@ -117,12 +123,15 @@ export function TimeAttack({ basics, onFinish, onQuit }: Props) {
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
         <div className="mx-auto max-w-xl flex flex-col items-center gap-3 text-center">
-          <p className="text-sm text-slate-500">
-            近似式として正しいのはどちら？（<Tex tex={q.cond} />）
+          <p className="prose-math text-base font-bold leading-relaxed text-slate-700">
+            <Rich text={q.ask} />
           </p>
           <div className="w-full overflow-x-auto rounded-2xl bg-white px-3 py-6 shadow-sm border border-slate-200">
-            <Tex className="formula" tex={`${q.prompt} \\fallingdotseq \\ ?`} />
+            <Tex className="formula" tex={q.rel ? `${q.prompt} ${q.rel} \\ ?` : q.prompt} />
           </div>
+          <p className="text-sm text-slate-500">
+            （<Tex tex={q.cond} />）
+          </p>
         </div>
       </div>
 
@@ -130,8 +139,13 @@ export function TimeAttack({ basics, onFinish, onQuit }: Props) {
         {phase === 'ng' && (
           <div className="pop absolute inset-x-3 bottom-full mb-2 rounded-xl bg-vel px-3 py-2.5 text-white shadow-lg" role="alert">
             <p className="font-bold formula-sm">
-              正しくは <Tex tex={q.options[q.answer].tex} />
+              正しくは <OptionView o={q.options[q.answer]} />
             </p>
+            {picked !== null && q.options[picked].why && (
+              <p className="mt-1 leading-relaxed prose-math">
+                <Rich text={q.options[picked].why!} />
+              </p>
+            )}
             <p className="mt-1 leading-relaxed prose-math">
               <Rich text={q.reason} />
             </p>
@@ -145,7 +159,7 @@ export function TimeAttack({ basics, onFinish, onQuit }: Props) {
         <div className="mx-auto grid max-w-xl grid-cols-2 gap-3">
           {([0, 1] as const).map((i) => (
             <button key={i} onClick={() => answer(i)} disabled={locked} className={btnClass(i)}>
-              <Tex tex={q.options[i].tex} />
+              <OptionView o={q.options[i]} />
               <span className="block">
                 <Kbd>{i === 0 ? 'S / ←' : 'F / →'}</Kbd>
               </span>

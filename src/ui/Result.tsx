@@ -1,7 +1,7 @@
 import type { Question } from '../core/bank'
 import { BASIC_BY_ID, type BasicId } from '../data/basics'
 import { bestTime, formatTime, type Attempt } from '../core/storage'
-import { Rich, Tex } from './Tex'
+import { OptionView, Rich, Tex } from './Tex'
 import { HistoryChart } from './HistoryChart'
 import { GhostButton, Kbd, LEVEL_NAME, PrimaryButton, useKeys } from './common'
 import { GOAL } from './TimeAttack'
@@ -80,15 +80,31 @@ export function Result({ attempt, before, all, wrongs, onRetry, onHome, onExplai
           <p className="rounded-2xl bg-white p-4 text-slate-600 shadow-sm border border-slate-200">全問正解でした。</p>
         ) : (
           <ul className="flex flex-col gap-3">
-            {wrongs.map((q, i) => (
+            {wrongs.map((q, i) => {
+              const right = q.options[q.answer]
+              const chosen = q.options[1 - q.answer]
+              const inline = q.rel && !right.text
+              return (
               <li key={i} className="rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
-                <div className="formula-sm overflow-x-auto py-1">
-                  <Tex tex={`${q.prompt} \\fallingdotseq ${q.options[q.answer].tex}`} />
-                </div>
-                <p className="mt-1 text-sm text-slate-500">
-                  選んだ答え：
-                  <Tex tex={q.options[1 - q.answer].tex} />
+                <p className="prose-math text-xs leading-relaxed text-slate-500">
+                  <Rich text={q.ask} />
                 </p>
+                <div className="formula-sm overflow-x-auto py-1">
+                  <Tex tex={inline ? `${q.prompt} ${q.rel} ${right.tex}` : q.prompt} />
+                </div>
+                {!inline && (
+                  <p className="text-sm text-slate-700">
+                    正しい答え：<OptionView o={right} />
+                  </p>
+                )}
+                <p className="mt-1 text-sm text-slate-500">
+                  選んだ答え：<OptionView o={chosen} />
+                </p>
+                {chosen.why && (
+                  <p className="prose-math mt-1 text-sm leading-relaxed text-vel">
+                    <Rich text={chosen.why} />
+                  </p>
+                )}
                 <p className="prose-math mt-1 text-sm leading-relaxed text-slate-700">
                   <Rich text={q.reason} />
                 </p>
@@ -96,7 +112,8 @@ export function Result({ attempt, before, all, wrongs, onRetry, onHome, onExplai
                   {q.basic} {BASIC_BY_ID[q.basic].name}の解説を見る
                 </button>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </section>

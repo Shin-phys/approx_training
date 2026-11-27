@@ -8,7 +8,8 @@ const LOWER_COLOR = '#d55e00'
 const BAND_COLOR = '#009e73'
 
 /** 相対誤差（近似値 − 真の値）／真の値 */
-export const relErr = (truth: number, approx: number) => (approx - truth) / truth
+export const relErr = (truth: number, approx: number) =>
+  Math.abs(truth) < 1e-12 ? (Math.abs(approx) < 1e-12 ? 0 : Infinity) : (approx - truth) / truth
 
 /** x=0 を含み、相対誤差が tol 以内に収まる範囲 */
 export function bandAround0(f: (x: number) => number, g: (x: number) => number, range: [number, number], tol = 0.01): [number, number] {

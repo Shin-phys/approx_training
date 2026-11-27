@@ -26,3 +26,8 @@ export const Rich = memo(function Rich({ text }: { text: string }) {
     </>
   )
 })
+
+/** 選択肢の表示（文章の選択肢は太字の文、それ以外は数式） */
+export function OptionView({ o }: { o: { tex: string; text?: string } }) {
+  return o.text ? <span className="text-xl font-bold">{o.text}</span> : <Tex tex={o.tex} />
+}

@@ -1,6 +1,6 @@
 // 基本型カードの内容（解説モード）。文章中の数式は $...$ ではさむ。
 
-export type BasicId = 'B1' | 'B2' | 'B3' | 'B4'
+export type BasicId = 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'B7'
 
 export type StepLabel = '式' | '括り出し' | '展開' | '次数' | '結果'
 
@@ -287,6 +287,179 @@ export const BASICS: Basic[] = [
           { label: '展開', text: '$\\left(1-\\frac{v}{V}\\right)^{-1} \\fallingdotseq 1+\\frac{v}{V}$（累乗の近似）。積は $\\left(1+\\frac{u}{V}\\right)\\left(1+\\frac{v}{V}\\right) \\fallingdotseq 1 + \\frac{u+v}{V}$（積の近似）。' },
           { label: '次数', text: '1次まで。$\\frac{uv}{V^2}$ は2次の微小量なので落とす。' },
           { label: '結果', text: '$f\' \\fallingdotseq \\left(1 + \\frac{u+v}{V}\\right)f$。近づく速さの和だけで決まる。' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'B5',
+    name: '指数・対数の近似',
+    formula: 'e^{x} \\fallingdotseq 1+x,\\quad \\log(1+x) \\fallingdotseq x',
+    cond: '|x| \\ll 1',
+    intro: [
+      '$e^x = 1 + x + \\frac{x^2}{2} + \\cdots$ です。$x$ が小さいと2次以降を落として $e^x \\fallingdotseq 1 + x$。',
+      '$\\log(1+x) \\fallingdotseq x$ は、その逆の関係です（$\\log$ は自然対数）。$y = \\log(1+x)$ なら $e^y = 1 + x$ で、$y$ が小さいので $1 + y \\fallingdotseq 1 + x$。',
+      '半減期の式も指数で書けます：$\\left(\\frac{1}{2}\\right)^{\\frac{t}{T}} = e^{-\\lambda t}$（$\\lambda = \\frac{\\log 2}{T}$）。$t \\ll T$ なら $e^{-\\lambda t} \\fallingdotseq 1 - \\lambda t$。',
+    ],
+    example: {
+      head: ['$x$', '$e^x$', '$1+x$'],
+      rows: [
+        ['$0.1$', '$1.1052$', '$1.1$'],
+        ['$0.01$', '$1.01005$', '$1.01$'],
+        ['$-0.1$', '$0.9048$', '$0.9$'],
+      ],
+    },
+    plot: {
+      varTex: 'x',
+      range: [-0.5, 0.5],
+      variants: [
+        { key: 'exp', label: 'e^{x}', truthTex: 'e^{x}', approxTex: '1+x', truth: Math.exp, approx: (x) => 1 + x },
+        { key: 'log', label: '\\log(1+x)', truthTex: '\\log(1+x)', approxTex: 'x', truth: (x) => Math.log(1 + x), approx: (x) => x },
+      ],
+    },
+    scenes: [
+      {
+        id: 'A1',
+        title: '放射性崩壊（短い時間）',
+        level: '発展',
+        steps: [
+          { label: '式', text: '半減期 $T$ の原子核の数は $N = N_0\\left(\\frac{1}{2}\\right)^{\\frac{t}{T}} = N_0e^{-\\lambda t}$（$\\lambda = \\frac{\\log 2}{T}$：崩壊定数）。' },
+          { label: '括り出し', text: '$t \\ll T$ のとき、小さい量は $\\lambda t$。' },
+          { label: '展開', text: '$e^{-\\lambda t} \\fallingdotseq 1 - \\lambda t$' },
+          { label: '次数', text: '1次まで。崩壊した数 $N_0 - N$ を求めるので、0次の項 $N_0$ は打ち消し合い、1次の項が答えになる。' },
+          { label: '結果', text: '崩壊した数 $N_0 - N \\fallingdotseq \\lambda N_0 t$。短い時間なら、崩壊数は時間に比例する。' },
+        ],
+      },
+      {
+        id: 'E5',
+        title: 'コンデンサーの放電直後',
+        level: '発展',
+        steps: [
+          { label: '式', text: '抵抗 $R$ を通して放電するコンデンサー（電気容量 $C$）の電気量は $Q = Q_0e^{-\\frac{t}{RC}}$。' },
+          { label: '括り出し', text: '放電直後（$t \\ll RC$）なので、小さい量は $\\frac{t}{RC}$。' },
+          { label: '展開', text: '$e^{-\\frac{t}{RC}} \\fallingdotseq 1 - \\frac{t}{RC}$' },
+          { label: '次数', text: '1次まで。流れ出た電気量 $Q_0 - Q$ は1次の項で決まる。' },
+          { label: '結果', text: '$Q_0 - Q \\fallingdotseq \\frac{Q_0}{RC}t$。電流は $\\frac{Q_0}{RC} = \\frac{V_0}{R}$ で、スイッチを入れた直後の電流と一致する。' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'B6',
+    name: '差の近似',
+    formula: '\\begin{gathered}\\sqrt{L^2+(x+a)^2} - \\sqrt{L^2+(x-a)^2} \\\\ \\fallingdotseq \\frac{2ax}{L}\\end{gathered}',
+    cond: '|x|, |a| \\ll L',
+    intro: [
+      'まず1つずつ近似します。$\\sqrt{L^2+y^2} = L\\sqrt{1+\\frac{y^2}{L^2}} \\fallingdotseq L + \\frac{y^2}{2L}$（累乗の近似）。',
+      '差をとると、大きい量 $L$ どうしが打ち消し合います。残るのは $\\frac{(x+a)^2 - (x-a)^2}{2L} = \\frac{4ax}{2L} = \\frac{2ax}{L}$。',
+      'ここが次数の判断の典型例です。1つずつの近似で $\\frac{y^2}{2L}$ を落としていたら、答えは $0$ になってしまいます。大きい量どうしの差では、0次が消えたあとに残る項を必ず残します。',
+    ],
+    example: {
+      head: ['$x\\ (L=1,\\ a=0.05)$', '差（真の値）', '$\\frac{2ax}{L}$'],
+      rows: [
+        ['$0.1$', '$0.00994$', '$0.01$'],
+        ['$0.3$', '$0.0287$', '$0.03$'],
+        ['$0.6$', '$0.0514$', '$0.06$'],
+      ],
+    },
+    plot: {
+      varTex: '\\frac{x}{L}',
+      range: [-1, 1],
+      variants: [
+        {
+          key: '0.05',
+          label: '\\frac{a}{L}=0.05',
+          truthTex: '\\sqrt{1+(x+a)^2}-\\sqrt{1+(x-a)^2}',
+          approxTex: '2ax',
+          truth: (x) => Math.sqrt(1 + (x + 0.05) ** 2) - Math.sqrt(1 + (x - 0.05) ** 2),
+          approx: (x) => 0.1 * x,
+        },
+        {
+          key: '0.2',
+          label: '\\frac{a}{L}=0.2',
+          truthTex: '\\sqrt{1+(x+a)^2}-\\sqrt{1+(x-a)^2}',
+          approxTex: '2ax',
+          truth: (x) => Math.sqrt(1 + (x + 0.2) ** 2) - Math.sqrt(1 + (x - 0.2) ** 2),
+          approx: (x) => 0.4 * x,
+        },
+      ],
+    },
+    scenes: [
+      {
+        id: 'W1',
+        title: 'ヤングの実験の光路差',
+        level: '基礎',
+        steps: [
+          { label: '式', text: '間隔 $d$ のスリット $S_1$、$S_2$ から距離 $L$ のスクリーン上、中心から $x$ の点 P までの距離は $S_2P = \\sqrt{L^2+\\left(x+\\frac{d}{2}\\right)^2}$、$S_1P = \\sqrt{L^2+\\left(x-\\frac{d}{2}\\right)^2}$。' },
+          { label: '括り出し', text: '大きい量 $L$ で括る：$S_2P = L\\sqrt{1+\\frac{\\left(x+\\frac{d}{2}\\right)^2}{L^2}}$（$S_1P$ も同じ）' },
+          { label: '展開', text: '$S_2P \\fallingdotseq L + \\frac{\\left(x+\\frac{d}{2}\\right)^2}{2L}$、$S_1P \\fallingdotseq L + \\frac{\\left(x-\\frac{d}{2}\\right)^2}{2L}$' },
+          { label: '次数', text: '差をとると $L$ が打ち消し合うので、$\\frac{(\\ \\ )^2}{2L}$ の項が答えになる。ここを落とすと光路差が $0$ になる。' },
+          { label: '結果', text: '光路差 $S_2P - S_1P \\fallingdotseq \\frac{dx}{L}$。明線の条件 $\\frac{dx}{L} = m\\lambda$ から $x = \\frac{mL\\lambda}{d}$。' },
+        ],
+      },
+      {
+        id: 'E1',
+        title: '電気双極子の軸上の電位',
+        level: '発展',
+        steps: [
+          { label: '式', text: '$+q$ と $-q$ が距離 $2a$ 離れて置かれている。中点から軸上に $r$ 離れた点の電位は $V = kq\\left(\\frac{1}{r-a} - \\frac{1}{r+a}\\right)$。' },
+          { label: '括り出し', text: '大きい量 $r$ で括る：$V = \\frac{kq}{r}\\left\\{\\left(1-\\frac{a}{r}\\right)^{-1} - \\left(1+\\frac{a}{r}\\right)^{-1}\\right\\}$' },
+          { label: '展開', text: '$\\left(1-\\frac{a}{r}\\right)^{-1} \\fallingdotseq 1+\\frac{a}{r}$、$\\left(1+\\frac{a}{r}\\right)^{-1} \\fallingdotseq 1-\\frac{a}{r}$' },
+          { label: '次数', text: '差をとると0次の $1$ が打ち消し合うので、1次の項が答えになる。' },
+          { label: '結果', text: '$V \\fallingdotseq \\frac{2kqa}{r^2}$。点電荷（$\\frac{1}{r}$）より速く、$\\frac{1}{r^2}$ で小さくなる。' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'B7',
+    name: '相対変化の近似',
+    formula: 'y = kx^n \\ \\Rightarrow\\ \\frac{\\Delta y}{y} \\fallingdotseq n\\frac{\\Delta x}{x}',
+    cond: '|\\Delta x| \\ll x',
+    intro: [
+      '$x$ が $\\Delta x$ だけ変わると、$y + \\Delta y = k(x+\\Delta x)^n = kx^n\\left(1+\\frac{\\Delta x}{x}\\right)^n \\fallingdotseq kx^n\\left(1 + n\\frac{\\Delta x}{x}\\right)$（累乗の近似）。',
+      'だから $\\frac{\\Delta y}{y} \\fallingdotseq n\\frac{\\Delta x}{x}$。「$x$ が1%増えると、$y$ は $n$% 増える」と読めます。',
+      '量がいくつも掛け合わさっているときは、積の近似から相対変化を足し合わせます。$y = ka^mb^n$ なら $\\frac{\\Delta y}{y} \\fallingdotseq m\\frac{\\Delta a}{a} + n\\frac{\\Delta b}{b}$。',
+    ],
+    example: {
+      head: ['$\\frac{\\Delta L}{L}$', '$\\frac{\\Delta T}{T}$（真の値）', '$\\frac{1}{2}\\frac{\\Delta L}{L}$'],
+      rows: [
+        ['$0.01$', '$0.004988$', '$0.005$'],
+        ['$0.1$', '$0.0488$', '$0.05$'],
+      ],
+    },
+    plot: {
+      varTex: '\\frac{\\Delta x}{x}',
+      range: [-0.3, 0.3],
+      variants: [
+        { key: '2', label: 'n=2', truthTex: '\\left(1+\\frac{\\Delta x}{x}\\right)^2-1', approxTex: '2\\frac{\\Delta x}{x}', truth: (r) => (1 + r) ** 2 - 1, approx: (r) => 2 * r },
+        { key: '1/2', label: 'n=\\frac{1}{2}', truthTex: '\\sqrt{1+\\frac{\\Delta x}{x}}-1', approxTex: '\\frac{1}{2}\\frac{\\Delta x}{x}', truth: (r) => Math.sqrt(1 + r) - 1, approx: (r) => r / 2 },
+        { key: '-2', label: 'n=-2', truthTex: '\\left(1+\\frac{\\Delta x}{x}\\right)^{-2}-1', approxTex: '-2\\frac{\\Delta x}{x}', truth: (r) => (1 + r) ** -2 - 1, approx: (r) => -2 * r },
+      ],
+    },
+    scenes: [
+      {
+        id: 'M7',
+        title: '糸を少し伸ばしたときの単振り子の周期',
+        level: '基礎',
+        steps: [
+          { label: '式', text: '周期は $T = 2\\pi\\sqrt{\\frac{L}{g}}$。糸を $\\Delta L$ 伸ばすと $T + \\Delta T = 2\\pi\\sqrt{\\frac{L+\\Delta L}{g}}$。' },
+          { label: '括り出し', text: '大きい量 $L$ で括る：$T + \\Delta T = T\\left(1+\\frac{\\Delta L}{L}\\right)^{\\frac{1}{2}}$' },
+          { label: '展開', text: '$\\left(1+\\frac{\\Delta L}{L}\\right)^{\\frac{1}{2}} \\fallingdotseq 1 + \\frac{1}{2}\\frac{\\Delta L}{L}$' },
+          { label: '次数', text: '変化分 $\\Delta T$ を求めるので、0次の $T$ が打ち消し合い、1次の項が答えになる。' },
+          { label: '結果', text: '$\\frac{\\Delta T}{T} \\fallingdotseq \\frac{1}{2}\\frac{\\Delta L}{L}$。糸を1%伸ばすと、周期は約0.5%長くなる。' },
+        ],
+      },
+      {
+        id: 'T3',
+        title: '断熱変化での圧力の微小変化',
+        level: '発展',
+        steps: [
+          { label: '式', text: '断熱変化では $pV^\\gamma = $ 一定。体積が $V$ から $V + \\Delta V$ に変わると $p + \\Delta p = p\\left(\\frac{V}{V+\\Delta V}\\right)^{\\gamma}$。' },
+          { label: '括り出し', text: '大きい量 $V$ で括る：$p + \\Delta p = p\\left(1+\\frac{\\Delta V}{V}\\right)^{-\\gamma}$' },
+          { label: '展開', text: '$\\left(1+\\frac{\\Delta V}{V}\\right)^{-\\gamma} \\fallingdotseq 1 - \\gamma\\frac{\\Delta V}{V}$' },
+          { label: '次数', text: '1次まで。変化分 $\\Delta p$ は1次の項で決まる。' },
+          { label: '結果', text: '$\\frac{\\Delta p}{p} \\fallingdotseq -\\gamma\\frac{\\Delta V}{V}$。ピストンの微小振動では、これが復元力になる（等温変化なら $\\gamma$ を $1$ にする）。' },
         ],
       },
     ],

@@ -1,6 +1,6 @@
-// タイムアタック Lv1（展開）の問題生成。
+// タイムアタックの問題の型と共通の道具、Lv1（展開）の B1〜B4 の問題生成。
 // 正しい選択肢と、典型的な誤りから作った誤答選択肢の2択。
-// 各選択肢は数値の関数も持ち、テストで「正解がもっとも真の値に近い」ことを確かめる。
+// 各選択肢は数値の関数も持ち、テストで正誤を数値で確かめる。
 
 import { add, div, eq, frac, fracTex, isZero, linTex, mul, neg, sub, termAbs, val, type Frac } from './frac'
 import type { BasicId } from '../data/basics'
@@ -8,16 +8,33 @@ import type { BasicId } from '../data/basics'
 export type Rng = () => number
 
 export type Option = {
-  /** 近似式の TeX */
+  /** 選択肢の TeX */
   tex: string
-  /** 小さい量 t（x, θ, h/R など）の値に対する近似式の値 */
+  /** 数式ではなく文章で示す選択肢（Lv3 の「1次」など）。あれば tex より優先 */
+  text?: string
+  /** 小さい量 t（x, θ, h/R など）の値に対する、この選択肢の値 */
   f: (t: number) => number
+  /** 誤答のとき、なぜ誤りかの一言（$...$ で数式） */
+  why?: string
+  /** Lv2：式の値は等しいが、小さい量で括っていて近似に使えない形 */
+  small?: boolean
 }
+
+/** 問題の種類。approx：近似した結果、factor：括り出し（Lv2）、order：残る項の次数（Lv3） */
+export type Kind = 'approx' | 'factor' | 'order'
 
 export type Question = {
   /** 同じ問題のくり返しを避けるための ID */
   id: string
+  kind: Kind
+  /** 解説カードへのリンク先 */
   basic: BasicId
+  /** 問いかけの文（$...$ で数式） */
+  ask: string
+  /** 問いの式と選択肢をつなぐ記号（≒ か =）。空なら式だけ示す */
+  rel: string
+  /** order のとき、最初に残る項の次数 */
+  order?: number
   /** 近似する式の TeX（≒ の左側） */
   prompt: string
   /** 小さい量の説明（例: |x| ≪ 1）。TeX */
@@ -33,11 +50,11 @@ export type Question = {
 
 // ---------- 道具 ----------
 
-const pick = <T,>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)]
+export const pick = <T,>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)]
 
 /** 小さい量の文字。分母があるものは「分子/分母」で小さい量になる */
-type SmallVar = { num: string; den: string; cond: string }
-const VARS: SmallVar[] = [
+export type SmallVar = { num: string; den: string; cond: string }
+export const VARS: SmallVar[] = [
   { num: 'x', den: '', cond: '|x| \\ll 1' },
   { num: 'h', den: 'R', cond: 'h \\ll R' },
   { num: 'v', den: 'V', cond: 'v \\ll V' },
@@ -46,28 +63,25 @@ const VARS: SmallVar[] = [
 ]
 
 /** 1 + c×(小さい量) の選択肢 */
-function linOpt(c: Frac, v: SmallVar): Option {
+export function linOpt(c: Frac, v: SmallVar): Option {
   const k = val(c)
   return { tex: linTex('1', c, v.num, v.den), f: (t) => 1 + k * t }
 }
 
+type Base = Omit<Question, 'options' | 'answer' | 'kind' | 'ask' | 'rel'> & Partial<Pick<Question, 'kind' | 'ask' | 'rel'>>
+
 /** 正解と誤答から2択を組み立てる。左右はランダム */
-function twoChoice(
-  rng: Rng,
-  base: Omit<Question, 'options' | 'answer'>,
-  correct: Option,
-  wrongs: Option[],
-): Question {
-  const cands = wrongs.filter((w) => w.tex !== correct.tex)
+export function twoChoice(rng: Rng, base: Base, correct: Option, wrongs: Option[]): Question {
+  const key = (o: Option) => o.text ?? o.tex
+  const cands = wrongs.filter((w) => key(w) !== key(correct))
   if (cands.length === 0) throw new Error(`誤答がない: ${base.id}`)
   const wrong = pick(rng, cands)
-  return rng() < 0.5
-    ? { ...base, options: [correct, wrong], answer: 0 }
-    : { ...base, options: [wrong, correct], answer: 1 }
+  const full = { kind: 'approx' as Kind, ask: '近似式として正しいのはどちら？', rel: '\\fallingdotseq', ...base }
+  return rng() < 0.5 ? { ...full, options: [correct, wrong], answer: 0 } : { ...full, options: [wrong, correct], answer: 1 }
 }
 
 /** 同じ係数の誤答を除く */
-function distinctCoefs(correct: Frac, cs: (Frac | null)[]): Frac[] {
+export function distinctCoefs(correct: Frac, cs: (Frac | null)[]): Frac[] {
   const out: Frac[] = []
   for (const c of cs) {
     if (!c || eq(c, correct) || isZero(c)) continue
@@ -104,7 +118,7 @@ function powTex(inner: string, n: Frac): string {
   }
 }
 
-function genB1(rng: Rng): Question {
+export function genB1(rng: Rng): Question {
   const n = pick(rng, EXPONENTS)
   const a = frac(pick(rng, [1, 1, -1, -1, 2, -2]))
   const v = pick(rng, VARS)
@@ -142,14 +156,14 @@ function genB1(rng: Rng): Question {
 const ANGLE_COEF: Frac[] = [frac(1), frac(2), frac(3), frac(1, 2), frac(1, 3)]
 
 /** 角 aθ の TeX（\sin のあとに置く） */
-const angleTex = (a: Frac) => termAbs(a, '\\theta')
+export const angleTex = (a: Frac) => termAbs(a, '\\theta')
 
 function thetaOpt(c: Frac): Option {
   const k = val(c)
   return { tex: linTex('', c, '\\theta'), f: (t) => k * t }
 }
 
-function genB2(rng: Rng): Question {
+export function genB2(rng: Rng): Question {
   const fn = pick(rng, ['sin', 'tan'] as const)
   const a = pick(rng, ANGLE_COEF)
   const av = val(a)
@@ -201,7 +215,7 @@ function genB2(rng: Rng): Question {
 
 // ---------- B3: cosθ ≒ 1 − θ²/2 ----------
 
-function genB3(rng: Rng): Question {
+export function genB3(rng: Rng): Question {
   const a = pick(rng, [frac(1), frac(2), frac(3), frac(1, 2)])
   const av = val(a)
   const ang = angleTex(a)
@@ -253,7 +267,7 @@ function genB3(rng: Rng): Question {
 
 const SMALL_INT = [1, -1, 2, -2, 3, -3]
 
-function genB4(rng: Rng): Question {
+export function genB4(rng: Rng): Question {
   const kind = pick(rng, ['prod', 'ratio', 'prod2', 'ratio2'] as const)
 
   if (kind === 'prod2' || kind === 'ratio2') {
@@ -352,24 +366,6 @@ function genB4(rng: Rng): Question {
     correct,
     wrongs,
   )
-}
-
-// ---------- 出題 ----------
-
-export const GENERATORS: Record<BasicId, (rng: Rng) => Question> = {
-  B1: genB1,
-  B2: genB2,
-  B3: genB3,
-  B4: genB4,
-}
-
-/** Lv1 の次の問題。直近の問題（recent）と同じものはなるべく避ける */
-export function nextQuestion(basics: BasicId[], rng: Rng = Math.random, recent: string[] = []): Question {
-  let q = GENERATORS[pick(rng, basics)](rng)
-  for (let i = 0; i < 30 && recent.includes(q.id); i++) {
-    q = GENERATORS[pick(rng, basics)](rng)
-  }
-  return q
 }
 
 /** テスト用の乱数（再現できる） */

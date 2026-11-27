@@ -5,6 +5,7 @@ import { clearAttempts, loadAttempts, loadSeen, markSeen, saveAttempt, type Atte
 import { Home } from './Home'
 import { ExplainList, BasicCard } from './Explain'
 import { TimeAttack, type AttackResult } from './TimeAttack'
+import type { Level } from '../core/levels'
 import { Result } from './Result'
 import { useKeys } from './common'
 
@@ -12,19 +13,19 @@ type Screen =
   | { name: 'home' }
   | { name: 'list' }
   | { name: 'card'; id: BasicId; step: number }
-  | { name: 'play'; key: number }
+  | { name: 'play'; level: Level; key: number }
   | { name: 'result'; attempt: Attempt; before: Attempt[]; wrongs: Question[] }
 
 const ALL: BasicId[] = BASICS.map((b) => b.id)
 const isBasic = (s: string): s is BasicId => (ALL as string[]).includes(s)
 
-/** URLパラメータ：?lv=1（すぐ開始） &b=B1,B2（出題する基本型） ?card=B1（解説カードを開く） &big=1（文字を大きく） */
+/** URLパラメータ：?lv=1〜3（すぐ開始） &b=B1,B2（出題する基本型） ?card=B1（解説カードを開く） &big=1（文字を大きく） */
 function readParams() {
   const p = new URLSearchParams(window.location.search)
   const b = (p.get('b') ?? '').split(',').filter(isBasic)
   const card = p.get('card') ?? ''
   return {
-    lv: p.get('lv') === '1',
+    lv: (['1', '2', '3'].includes(p.get('lv') ?? '') ? Number(p.get('lv')) : null) as Level | null,
     basics: b.length ? ALL.filter((x) => b.includes(x)) : ALL,
     card: isBasic(card) ? card : null,
     big: p.get('big') === '1',
@@ -37,7 +38,7 @@ export default function App() {
   const [attempts, setAttempts] = useState<Attempt[]>(() => loadAttempts())
   const [seen, setSeen] = useState<string[]>(() => loadSeen())
   const [screen, setScreen] = useState<Screen>(
-    init.lv ? { name: 'play', key: 0 } : init.card ? { name: 'card', id: init.card, step: 0 } : { name: 'home' },
+    init.lv ? { name: 'play', level: init.lv, key: 0 } : init.card ? { name: 'card', id: init.card, step: 0 } : { name: 'home' },
   )
 
   useEffect(() => {
@@ -49,17 +50,17 @@ export default function App() {
   }, [screen])
 
   const home = useCallback(() => setScreen({ name: 'home' }), [])
-  const start = useCallback(() => setScreen({ name: 'play', key: Date.now() }), [])
+  const start = useCallback((level: Level) => setScreen({ name: 'play', level, key: Date.now() }), [])
   const openCard = useCallback((id: BasicId, step = 0) => {
     if (step === 2) setSeen(markSeen(id))
     setScreen({ name: 'card', id, step })
   }, [])
 
   const finish = useCallback(
-    (r: AttackResult) => {
+    (level: Level, r: AttackResult) => {
       const attempt: Attempt = {
         at: new Date().toISOString(),
-        level: 1,
+        level,
         basics,
         timeMs: Math.round(r.timeMs),
         wrong: r.wrongs.length,
@@ -72,11 +73,11 @@ export default function App() {
     [basics, attempts],
   )
 
-  // トップ画面のキー：1 でタイムアタック、E で解説
+  // トップ画面のキー：1〜3 でタイムアタック、E で解説
   useKeys((key) => {
     if (screen.name !== 'home') return
-    if (key === '1') {
-      start()
+    if (key === '1' || key === '2' || key === '3') {
+      start(Number(key) as Level)
       return true
     }
     if (key === 'e') {
@@ -87,7 +88,15 @@ export default function App() {
 
   switch (screen.name) {
     case 'play':
-      return <TimeAttack key={screen.key} basics={basics} onFinish={finish} onQuit={home} />
+      return (
+        <TimeAttack
+          key={screen.key}
+          level={screen.level}
+          basics={basics}
+          onFinish={(r) => finish(screen.level, r)}
+          onQuit={home}
+        />
+      )
     case 'result':
       return (
         <Result
@@ -95,7 +104,7 @@ export default function App() {
           before={screen.before}
           all={attempts}
           wrongs={screen.wrongs}
-          onRetry={start}
+          onRetry={() => start(screen.attempt.level as Level)}
           onHome={home}
           onExplain={(id) => openCard(id)}
         />
@@ -113,7 +122,7 @@ export default function App() {
           setStep={(s) => openCard(screen.id, s)}
           onBack={() => setScreen({ name: 'list' })}
           onNext={next ? () => openCard(next) : null}
-          onAttack={start}
+          onAttack={() => start(1)}
         />
       )
     }
