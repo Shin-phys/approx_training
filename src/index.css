@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pos: #0072b2;
+  --color-vel: #d55e00;
+  --color-acc: #009e73;
+  /* 真の値（灰）と近似値（青）の色は全画面で統一する */
+  --color-truth: #64748b;
+  --color-approx: #0072b2;
+  --font-sans: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+html.big {
+  font-size: 21px;
+}
+body {
+  margin: 0;
+  background: #f4f6f8;
+  color: #1f2933;
+  font-family: var(--font-sans);
+  overscroll-behavior-y: none;
+}
+button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.katex {
+  font-size: 1.15em;
+  /* 数式の途中で改行させない */
+  white-space: nowrap;
+  display: inline-block;
+}
+.formula .katex {
+  font-size: 1.6em;
+}
+/* 文章中の分数などが小さくなりすぎないように */
+.prose-math .katex {
+  font-size: 1.25em;
+}
+.formula-sm .katex {
+  font-size: 1.25em;
+}
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop {
+  animation: pop 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop { animation: none; }
+}
+
+/* キーの案内：タッチ端末では出さない */
+.kbd {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.5em;
+    padding: 0.1em 0.5em;
+    border: 1px solid #94a3b8;
+    border-bottom-width: 2px;
+    border-radius: 0.4em;
+    background: #f8fafc;
+    color: #334155;
+    font-family: ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.5;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .kbd-light {
+    border-color: rgb(255 255 255 / 0.6);
+    background: rgb(255 255 255 / 0.18);
+    color: #fff;
+  }
+}
+.kbd-note {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kbd-note {
+    display: block;
+  }
+}
