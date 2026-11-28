@@ -16,8 +16,11 @@ export type Option = {
   f: (t: number) => number
   /** 誤答のとき、なぜ誤りかの一言（$...$ で数式） */
   why?: string
-  /** Lv2：式の値は等しいが、小さい量で括っていて近似に使えない形 */
-  small?: boolean
+  /**
+   * Lv2 の誤答の種類。inner：かっこ（ルート）の中の誤り、outer：外に出した量の誤り、
+   * small：小さい量で括った形（式の値は等しいが近似に使えない）
+   */
+  cat?: 'inner' | 'outer' | 'small'
 }
 
 /** 問題の種類。approx：近似した結果、factor：括り出し（Lv2）、order：残る項の次数（Lv3） */

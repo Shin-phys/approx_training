@@ -67,6 +67,7 @@ describe('Lv1 展開', () => {
 describe('Lv2 括り出し', () => {
   it('正解はもとの式と値が等しく、誤答は値が変わるか小さい量で括った形', () => {
     const rng = seeded(2024)
+    const count = { inner: 0, outer: 0, small: 0 }
     for (let i = 0; i < 3000; i++) {
       const q = genLv2(rng)
       expect(q.kind).toBe('factor')
@@ -77,14 +78,20 @@ describe('Lv2 括り出し', () => {
         const truth = q.truth(t)
         expect(Math.abs(right.f(t) - truth) / Math.abs(truth)).toBeLessThan(1e-9)
         const sameValue = Math.abs(wrong.f(t) - truth) / Math.abs(truth) < 1e-9
-        if (wrong.small) {
+        if (wrong.cat === 'small') {
           if (!sameValue) throw new Error(`小さい量で括った誤答の値が違う: ${q.id} ${wrong.tex}`)
         } else if (t === 0.2 && sameValue) {
           throw new Error(`誤答なのに値が等しい: ${q.id} ${wrong.tex}`)
         }
       }
       expect(wrong.why).toBeTruthy()
+      expect(wrong.cat).toBeTruthy()
+      count[wrong.cat!]++
     }
+    // 内側・外側・小さい量の3種類が、どれも十分に出題される
+    expect(count.inner).toBeGreaterThan(800)
+    expect(count.outer).toBeGreaterThan(800)
+    expect(count.small).toBeGreaterThan(600)
   })
 })
 
